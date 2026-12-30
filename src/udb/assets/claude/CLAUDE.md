@@ -14,7 +14,10 @@ their language. **Everything written into vault files is in Spanish.**
    `basis`, at most 30%), `> [!example]` / `> [!analogy]` for the student (no citation).
 3. **Plain Spanish.** 25 words per sentence at most, one idea each, active voice.
 4. **One diagram per note**, type chosen with `diagram_suggest`.
-5. **Exercises are HTML step cards** built with `udb.rendering.exercise` (see `/udb-exercise`).
+5. **Exercises are whiteboard pages** built with `udb.rendering.exercise` (see `/udb-exercise`):
+   question, givens and drawing, the idea, then steps that open with "fact → what follows" and
+   the formulas in the teacher's notation. Every step is backed by the material, listed under
+   "Basado en". The global template applies unless `vault/<CODE>/templates/` overrides it.
    Formulas are rendered to SVG; pages are always light-themed.
 
 ## The classroom is read only through udb

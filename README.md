@@ -157,7 +157,9 @@ Run `udb <command> --help` for the details.
    `vault_quote`; a hook blocks opening them directly.
 3. **Plain Spanish.** Short sentences, active voice, real-number examples.
 4. **One diagram per note.**
-5. **Exercises are HTML step cards** with formulas rendered to SVG.
+5. **Exercises are whiteboard pages**: reasoned steps in the teacher's notation, a
+   drawing, the sources used, and formulas rendered to SVG. Each subject can override the
+   global template.
 
 `udb verify` checks all of this without a model (`--deep` adds an optional model
 judge); [docs/references.md](docs/references.md)

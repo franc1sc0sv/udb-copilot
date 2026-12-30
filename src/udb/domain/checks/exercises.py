@@ -139,10 +139,30 @@ def check_html(path: Path) -> list[Finding]:
         for title in unmarked:
             findings.append(Finding(rel, 1, "unmarked-step",
                                     f"{label}: step '{title}' has no method_step"))
-        order = [s["method_step"] for s in steps if s.get("method_step") is not None]
+        own = [s for s in steps if not s.get("method")]
+        order = [s["method_step"] for s in own if s.get("method_step") is not None]
         findings += _step_findings(f"{rel} ({label})", method, {label: order},
                                    set(ex.get("not_applicable", [])))
+        findings += _secondary_findings(rel, label, code, steps)
     return findings
+
+
+def _secondary_findings(rel: str, label: str, code: str, steps: list[dict]) -> list[Finding]:
+    """Steps that borrow another method: it must exist and be followed in order.
+
+    A borrowed method is used only in part, so unused steps are not reported."""
+    out: list[Finding] = []
+    for slug in dict.fromkeys(s["method"] for s in steps if s.get("method")):
+        where = f"{rel} ({label} · {slug})"
+        other, found = _method_findings(where, code, slug)
+        out += found
+        if other is None:
+            continue
+        order = [s["method_step"] for s in steps
+                 if s.get("method") == slug and s.get("method_step") is not None]
+        skips = set(range(1, len(other.steps) + 1)) - set(order)
+        out += _step_findings(where, other, {f"{label} · {slug}": order}, skips)
+    return out
 
 
 def exercise_paths(code: str | None = None) -> list[Path]:

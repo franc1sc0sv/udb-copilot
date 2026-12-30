@@ -1,0 +1,207 @@
+{#- Global template for solved exercises: a whiteboard page.
+    A subject overrides it with vault/<CODE>/templates/exercise.html.j2, which can
+    {% extends "base/exercise.html.j2" %} and replace single blocks, and restyles it
+    with vault/<CODE>/templates/exercise.css (loaded after these styles). -#}
+{%- macro inline(tex) %}\({{ tex }}\){% endmacro -%}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ page_title }}</title>
+<style>
+{% block styles %}
+:root {
+  color-scheme: light;
+  --paper: #f7f5f0; --board: #ffffff; --ink: #1f2a44; --text: #374151; --muted: #6b7280;
+  --line: #e5e1d8; --grid: #eef0f4;
+  --blue: #2457c5; --red: #c8321e; --green: #1f7a4d; --amber: #9a5b00;
+  --soft-red: #fdf1ee; --soft-blue: #eef3fc; --soft-amber: #fdf6e7; --mark: #dfe8fb;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink);
+  font: 16.5px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+main { max-width: 780px; margin: 0 auto; padding: 36px 24px 60px; }
+@media (max-width: 640px) { main { padding: 20px 16px 48px; } }
+
+.tabs { position: sticky; top: 0; z-index: 5; background: var(--paper); display: flex; gap: 6px;
+  flex-wrap: wrap; padding: 12px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.tabs button { font: 600 13.5px/1.4 inherit; font-family: inherit; cursor: pointer; padding: 7px 15px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--board); color: var(--ink); }
+.tabs button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.sheet { display: none; }
+.sheet.on { display: block; }
+
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 4px; letter-spacing: -.01em; }
+.ask { font-size: 18px; margin: 0 0 24px; }
+.lbl { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+.problem { background: var(--board); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin-bottom: 18px; }
+.problem p.statement { margin: 0 0 16px; color: var(--text); font-size: 15.5px; }
+.problem p.statement:last-child { margin-bottom: 0; }
+.problem .cols { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: center; }
+.problem .cols.solo { grid-template-columns: 1fr; }
+@media (max-width: 620px) { .problem .cols { grid-template-columns: 1fr; } }
+.datos { border-left: 3px solid var(--blue); padding: 2px 0 2px 14px; }
+.datos .lbl { color: var(--blue); }
+.datos div { margin: 2px 0; }
+
+.idea { background: var(--soft-amber); border-radius: 12px; padding: 14px 20px; margin-bottom: 18px; }
+.idea .lbl { color: var(--amber); }
+.idea p { margin: 0; }
+
+.board { background: var(--board); border: 1px solid var(--line); border-radius: 14px; padding: 6px 22px 8px;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px; }
+.part-bar { margin: 18px 0 4px; padding: 9px 16px; background: var(--blue); color: #fff; border-radius: 10px;
+  font-weight: 700; font-size: 14.5px; }
+.blk { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; padding: 18px 0 16px; border-bottom: 1px dashed var(--line); }
+.blk:last-child { border-bottom: 0; }
+.num { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--blue); color: var(--blue);
+  display: grid; place-items: center; font-size: 13px; font-weight: 700; background: #fff; margin-top: 2px; }
+.blk.shortcut .num { border-color: var(--green); color: var(--green); border-style: dashed; }
+.shortcut-tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--green); margin-bottom: 4px; }
+.because { margin: 0 0 10px; font-size: 16.5px; line-height: 1.5; }
+.because b { color: var(--ink); background: linear-gradient(transparent 62%, var(--mark) 62%); }
+.because .then { color: var(--blue); font-weight: 600; }
+.eq { display: grid; grid-template-columns: 1fr auto; column-gap: 18px; row-gap: 7px; align-items: center; }
+.eq .m { font-size: 18px; overflow-x: auto; overflow-y: hidden; }
+.eq .m.gap, .eq .n.gap { margin-top: 12px; }
+.eq .n { color: var(--green); font-size: 13.5px; font-style: italic; text-align: right; white-space: nowrap; }
+@media (max-width: 560px) {
+  .blk { grid-template-columns: 1fr; } .num { margin-bottom: 6px; }
+  .eq { grid-template-columns: 1fr; } .eq .n { text-align: left; margin-top: -4px; }
+}
+.box { display: inline-block; border: 2.5px solid var(--red); border-radius: 8px; padding: 2px 12px; background: var(--soft-red); }
+.warning { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--red); background: var(--soft-red);
+  border-radius: 0 8px 8px 0; font-size: 14.5px; }
+.part-answer { margin: 4px 0 14px 42px; font-size: 16px; }
+figure { margin: 12px 0 0; }
+figcaption { color: var(--muted); font-size: 13px; text-align: center; margin-top: 6px; }
+figure > svg { display: block; width: 100%; max-width: 100%; height: auto; }
+
+.answer { margin: 22px 0 18px; border: 2.5px solid var(--red); border-radius: 14px; background: var(--board); padding: 16px 22px; }
+.answer .lbl { color: var(--red); }
+.answer .row { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; font-size: 18px; margin: 4px 0; }
+.answer .row span.l { color: var(--muted); font-size: 15px; min-width: 170px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--amber); background: var(--soft-amber); border-radius: 999px; padding: 1px 9px; }
+.based { border-top: 1px solid var(--line); padding-top: 16px; font-size: 14.5px; color: var(--text); }
+.based .lbl { color: var(--muted); }
+.based ul { margin: 0; padding-left: 18px; }
+.based li { margin: 5px 0; }
+.based a { color: var(--blue); text-decoration: none; font-weight: 600; }
+.based .what { color: var(--muted); }
+mjx-container { margin: 0 !important; }
+mjx-container[display="true"] { text-align: left !important; }
+{% endblock %}
+{{ extra_css }}
+</style>
+<script>
+function show(i) {
+  document.querySelectorAll('.sheet').forEach((el, n) => el.classList.toggle('on', n === i));
+  document.querySelectorAll('.tabs button').forEach((el, n) => el.classList.toggle('on', n === i));
+}
+</script>
+<script type="application/json" id="udb-meta">{{ meta_json }}</script>
+</head>
+<body>
+<main>
+{% if sheets | length > 1 %}
+<nav class="tabs">
+  {% for sh in sheets %}<button class="{{ 'on' if loop.first }}" onclick="show({{ loop.index0 }})">{{ sh.ex.tab_label or sh.ex.title }}</button>
+  {% endfor %}
+</nav>
+{% endif %}
+
+{% for sh in sheets %}{% set e = sh.ex %}
+<section class="sheet{{ ' on' if loop.first }}" id="sheet-{{ loop.index0 }}">
+
+{% block header scoped %}
+<div class="kicker">{{ e.kicker }}</div>
+<h1>{{ e.title }}</h1>
+<p class="ask">{{ e.ask }}</p>
+{% endblock %}
+
+{% block problem scoped %}
+{% if e.statement or e.data or sh.figure %}
+<section class="problem">
+  {% if e.statement %}<p class="statement">{{ e.statement }}</p>{% endif %}
+  {% if e.data or sh.figure %}
+  <div class="cols{{ ' solo' if not (e.data and sh.figure) }}">
+    {% if e.data %}
+    <div class="datos">
+      <div class="lbl">Datos</div>
+      {% for d in e.data %}<div>{{ inline(d) }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if sh.figure %}
+    <figure style="margin:0">{{ sh.figure }}{% if e.figure_caption %}<figcaption>{{ e.figure_caption }}</figcaption>{% endif %}</figure>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block idea scoped %}
+{% if e.idea %}
+<section class="idea">
+  <div class="lbl">La idea</div>
+  <p>{{ e.idea }}</p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block board scoped %}
+<section class="board">
+{% for n, s in sh.steps %}
+  {% if s.part %}<div class="part-bar">{{ s.part }}</div>{% endif %}
+  <div class="blk{{ ' shortcut' if s.shortcut }}"><span class="num">{{ '↯' if s.shortcut else n }}</span><div>
+    {% if s.shortcut %}<span class="shortcut-tag">Atajo · no usar en el examen</span>{% endif %}
+    <p class="because"><b>{{ s.because }}</b>{% if s.then %} <span class="then">→ {{ s.then }}</span>{% endif %}</p>
+    {% if s.rows %}
+    <div class="eq">
+      {% for r in s.rows %}
+      <div class="m{{ ' gap' if r.gap }}">{% if r.box %}<span class="box">{{ inline(r.tex) }}</span>{% else %}\(\displaystyle {{ r.tex }}\){% endif %}</div><div class="n{{ ' gap' if r.gap }}">{{ r.note }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if s.svg %}<figure>{{ s.svg | safe }}{% if s.svg_caption %}<figcaption>{{ s.svg_caption }}</figcaption>{% endif %}</figure>{% endif %}
+    {% if s.warning %}<p class="warning"><strong>Ojo.</strong> {{ s.warning }}</p>{% endif %}
+  </div></div>
+  {% if s.part_answer %}<div class="part-answer"><span class="box">{{ inline(s.part_answer) }}</span></div>{% endif %}
+{% endfor %}
+</section>
+{% endblock %}
+
+{% block answer scoped %}
+<section class="answer">
+  <div class="lbl">Respuesta</div>
+  {% for a in e.answer %}
+  <div class="row">{% if a.label %}<span class="l">{{ a.label }}</span>{% endif %}{{ inline(a.tex) }}{% if a.tag %} <span class="tag">{{ a.tag }}</span>{% endif %}</div>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block based scoped %}
+{% if e.based_on %}
+<section class="based">
+  <div class="lbl">Basado en</div>
+  <ul>
+    {% for src in e.based_on %}
+    <li>{% if src.url %}<a href="{{ src.url }}">{{ src.label }}</a>{% else %}<strong>{{ src.label }}</strong>{% endif %}{% if src.what %} <span class="what">· {{ src.what }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
+
+</section>
+{% endfor %}
+</main>
+</body>
+</html>

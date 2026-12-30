@@ -120,6 +120,17 @@ def _blocks(contents: list[dict]):
                     yield name, f'<a href="{c["fileurl"]}">{c.get("filename", "")}</a>'
 
 
+def _folder_intros(api, course_id: int):
+    """Folder descriptions. core_course_get_contents hides them when the teacher
+    turns off "show description on course page", but mod_folder still returns them."""
+    try:
+        data = api.call("mod_folder_get_folders_by_courses", **{"courseids[0]": course_id})
+    except Exception:  # noqa: BLE001 - optional source; the course walk still runs
+        return
+    for f in data.get("folders", []):
+        yield clean(f.get("name", "")), f.get("intro", "") or ""
+
+
 def _next(items: list[dict], code: str) -> int:
     used = [int(g["id"].rsplit("-", 1)[1]) for g in items if g["id"].startswith(code + "-")]
     return max(used, default=0) + 1
@@ -147,7 +158,8 @@ def discover(subject: str | None = None) -> list[dict]:
             if subject and code != subject.upper():
                 continue
             new = 0
-            for where, block in _blocks(api.course_contents(course_id)):
+            blocks = [*_blocks(api.course_contents(course_id)), *_folder_intros(api, course_id)]
+            for where, block in blocks:
                 for href, label in LINK_RE.findall(block):
                     href = _html.unescape(href).strip()
                     if not VIDEO_RE.search(href):

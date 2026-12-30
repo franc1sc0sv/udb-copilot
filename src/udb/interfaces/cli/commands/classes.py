@@ -163,7 +163,8 @@ def register(app: typer.Typer) -> None:
             die(f"{path} does not exist")
         prompt = (f"Solve the assignment in {path}. Use the 'methodist' subagent. Call method_get "
                   "first: NOT_FOUND means do not solve, tell me which method is missing and stop. "
-                  "Build the HTML step cards with method_step on every step and finish with "
+                  "Build the whiteboard page (/udb-exercise) with method_step on every step "
+                  "and finish with "
                   "method_check.")
         guarded(runner.go, prompt, subject=subject_of_path(path), budget=budget)
 

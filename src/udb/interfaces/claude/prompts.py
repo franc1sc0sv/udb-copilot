@@ -64,15 +64,23 @@ Pick the type with `diagram_suggest`. Write mermaid.
 
 {diagrams.catalog_table()}
 
-## 5. Exercises are HTML step cards
+## 5. Exercises are whiteboard pages
 Any math is solved as an HTML page built with `udb.rendering.exercise`
-(`Exercise`, `Step`, `Row`, `write`). Never plain markdown or ASCII math.
-Each step: a header in connected prose (start, goal, result -> next step),
-one table row per change with a reason of eight words or fewer, and an
-optional warning. Set `method` on the exercise and `method_step` on every
-step. Several exercises of one guide go in tabs of one page. If the problem
-asks for a drawing (free-body diagram, trajectory, plane), draw it as raw SVG
-in `Step.svg`. Keep the build script next to the HTML so it can be rebuilt.
+(`Exercise`, `Step`, `Row`, `Answer`, `Source`, `write`). Never plain markdown
+or ASCII math. The page reads like the teacher's board: the question in one
+line, the statement, the givens and a drawing whenever one helps (state
+diagram, free-body diagram, reference level), then the idea in one or two
+sentences. Each step opens with one line of reasoning: `because` is a fact of
+the problem, `then` is what follows from it. Below it go the formulas in the
+teacher's notation, one change per row, a margin note of four words or fewer,
+`\\cancel` for terms that vanish, `box=True` for results. Read the course
+material first and back every step with it; list what was used in `based_on`
+with links and minutes. Anything not in the material is tagged
+"cálculo propio". Set `method` on the exercise and `method_step` on every
+step. Several exercises of one guide go in tabs of one page. Keep the build
+script next to the HTML so it can be rebuilt. The global template is used
+unless the subject has `vault/<CODE>/templates/exercise.html.j2` or
+`exercise.css`.
 `write()` renders formulas to SVG; a page with raw TeX is a failure.
 
 ## 6. The classroom is reached only through udb
@@ -129,7 +137,8 @@ AGENTS = {
                   "teacher's words. One citation per step. If two sources disagree, set "
                   "status: conflict and ask the user.\n\n"
                   "Solving: call method_get first. NOT_FOUND means do not solve. Build the "
-                  "HTML step cards with method_step on every step, then run method_check and "
+                  "whiteboard page (see /udb-exercise) with method_step on every step, then run "
+                  "method_check and "
                   "fix what fails.",
         "tools": VAULT_READ + CHECKS + METHOD_READ + [
             "Write", "Edit", "Bash", "mcp__vault__method_check",
